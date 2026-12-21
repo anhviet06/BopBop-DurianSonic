@@ -10,6 +10,60 @@ use ndarray::Array2;
 /// Original code keeps at most this many taps per recording.
 pub const MAX_TAPS_PER_RECORDING: usize = 12;
 
+/// Noise gate applied in `Strict` mode only (never in `OriginalCompat`). TẠM: the app passes the values from
+/// `android/app/src/main/assets/thresholds.json`; `Default` exists for tests and callers that do not care.
+///
+/// A candidate tap is kept only if its peak 256-sample RMS is at least `min_peak_to_floor` times the recording's noise
+/// floor (median frame RMS) and at least `min_peak_rms` in absolute terms. Steady noise has peaks of ~1-1.5x its own
+/// median, so it is rejected; a real tap rises >10x above the floor. Spectral "sharpness" is deliberately NOT used:
+/// bright (high-pitched) taps may be unripe fruit and must not be dropped.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StrictGate {
+    pub min_peak_to_floor: f32,
+    pub min_peak_rms: f32,
+}
+
+impl Default for StrictGate {
+    fn default() -> Self {
+        Self { min_peak_to_floor: 4.0, min_peak_rms: 0.002 }
+    }
+}
+
+/// Result of the cheap live count (no spectrogram, no model).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TapCount {
+    /// Taps that already have a full 0.8 s window (at most 12).
+    pub count: usize,
+    /// Position of the last counted tap, in samples at 22,050 Hz (0 when `count == 0`).
+    pub last_center_22k: usize,
+    /// Length of the audio that was counted, in samples at 22,050 Hz.
+    pub samples_22k: usize,
+}
+
+const ENV_FRAME: usize = 256;
+
+fn rms_envelope(samples: &[f32]) -> Vec<f32> {
+    samples
+        .chunks(ENV_FRAME)
+        .map(|c| (c.iter().map(|x| x * x).sum::<f32>() / c.len() as f32).sqrt())
+        .collect()
+}
+
+fn apply_gate(samples: &[f32], centers: Vec<usize>, gate: &StrictGate) -> Vec<usize> {
+    if centers.is_empty() {
+        return centers;
+    }
+    let env = rms_envelope(samples);
+    let mut sorted = env.clone();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let floor = sorted[sorted.len() / 2];
+    let needed = (gate.min_peak_to_floor * floor).max(gate.min_peak_rms);
+    centers
+        .into_iter()
+        .filter(|&c| env.get(c / ENV_FRAME).map(|&p| p >= needed).unwrap_or(false))
+        .collect()
+}
+
 /// What to do when no onset is found.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DetectionMode {
@@ -78,11 +132,16 @@ impl TapExtractor {
             .map_err(|e| CoreError::Resample(format!("{e:#}")))
     }
 
-    /// Extract taps from audio ALREADY at the target rate (22,050 Hz).
-    pub fn extract_from_target_rate(
+    /// Extract taps from audio ALREADY at the target rate (22,050 Hz). `Strict` uses the default [`StrictGate`].
+    pub fn extract_from_target_rate(&self, samples: &[f32], mode: DetectionMode) -> Result<Extraction, CoreError> {
+        self.extract_from_target_rate_gated(samples, mode, &StrictGate::default())
+    }
+
+    pub fn extract_from_target_rate_gated(
         &self,
         samples: &[f32],
         mode: DetectionMode,
+        gate: &StrictGate,
     ) -> Result<Extraction, CoreError> {
         let win_len = self.impulse_cfg.window_samples();
         if samples.is_empty() {
@@ -97,6 +156,9 @@ impl TapExtractor {
         }
 
         let mut centers = detect_onset_centers(samples, &self.impulse_cfg);
+        if mode == DetectionMode::Strict {
+            centers = apply_gate(samples, centers, gate);
+        }
         let onsets_found = centers.len();
         let pre_len = self.impulse_cfg.pre_onset_samples();
 
@@ -171,14 +233,34 @@ impl TapExtractor {
         Ok(Extraction { taps, used_fallback, onsets_found })
     }
 
-    /// Strict path used by the app: validate -> resample -> extract.
-    pub fn extract(
+    /// Strict path used by the app: validate -> resample -> extract (default gate).
+    pub fn extract(&self, pcm: &[f32], sample_rate: u32, mode: DetectionMode) -> Result<Extraction, CoreError> {
+        self.extract_gated(pcm, sample_rate, mode, &StrictGate::default())
+    }
+
+    pub fn extract_gated(
         &self,
         pcm: &[f32],
         sample_rate: u32,
         mode: DetectionMode,
+        gate: &StrictGate,
     ) -> Result<Extraction, CoreError> {
         let samples = self.prepare(pcm, sample_rate)?;
-        self.extract_from_target_rate(&samples, mode)
+        self.extract_from_target_rate_gated(&samples, mode, gate)
+    }
+
+    /// Cheap live counter for the "listening" screen: same onset detector and gate as the final analysis,
+    /// but no spectrogram and no model. It only drives the on-screen number and the auto-stop; the result
+    /// always comes from [`Self::extract_gated`] on the whole recording.
+    pub fn count_taps(&self, pcm: &[f32], sample_rate: u32, gate: &StrictGate) -> Result<TapCount, CoreError> {
+        let samples = self.prepare(pcm, sample_rate)?;
+        let n = samples.len();
+        if n < self.impulse_cfg.window_samples() {
+            return Ok(TapCount { count: 0, last_center_22k: 0, samples_22k: n });
+        }
+        let centers = apply_gate(&samples, detect_onset_centers(&samples, &self.impulse_cfg), gate);
+        let count = centers.len().min(MAX_TAPS_PER_RECORDING);
+        let last = centers.last().copied().unwrap_or(0);
+        Ok(TapCount { count, last_center_22k: last, samples_22k: n })
     }
 }

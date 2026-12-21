@@ -4,7 +4,7 @@ use crate::dsp::{build_3ch_spectrogram, normalize_3ch_spectrogram, ChannelNormSt
 use crate::error::CoreError;
 use crate::meta::BundleMeta;
 use crate::model::{DurianMobileNetV4, PoolingMode};
-use crate::taps::{DetectionMode, Extraction, TapExtractor};
+use crate::taps::{DetectionMode, Extraction, StrictGate, TapExtractor};
 use burn::tensor::{Device, Tensor, TensorData};
 use ndarray::Array2;
 use std::path::Path;
@@ -84,7 +84,18 @@ impl Analyzer {
 
     /// Analyse a whole recording. `mode` should be `Strict` in the app.
     pub fn analyze(&self, pcm: &[f32], sample_rate: u32, mode: DetectionMode) -> Result<Analysis, CoreError> {
-        let ex = self.extractor.extract(pcm, sample_rate, mode)?;
+        self.analyze_gated(pcm, sample_rate, mode, &StrictGate::default())
+    }
+
+    /// Same, with the noise gate values supplied by the caller (the app reads them from thresholds.json).
+    pub fn analyze_gated(
+        &self,
+        pcm: &[f32],
+        sample_rate: u32,
+        mode: DetectionMode,
+        gate: &StrictGate,
+    ) -> Result<Analysis, CoreError> {
+        let ex = self.extractor.extract_gated(pcm, sample_rate, mode, gate)?;
         self.classify(&ex)
     }
 

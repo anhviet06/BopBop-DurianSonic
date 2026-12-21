@@ -8,13 +8,13 @@ pub struct Sig {
     pub pcm: Vec<f32>,
 }
 
-fn lcg(state: &mut u32) -> f64 {
+pub fn lcg(state: &mut u32) -> f64 {
     *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
     ((*state >> 8) as f64 / (1u32 << 24) as f64) * 2.0 - 1.0
 }
 
 /// Sum of damped sinusoids (fundamental + 2.3x partial) at `onsets` (seconds) plus white noise.
-fn build(sr: u32, dur_s: f64, onsets: &[(f64, f64)], freq: f64, tau: f64, noise: f64, seed: u32) -> Vec<f32> {
+pub fn build(sr: u32, dur_s: f64, onsets: &[(f64, f64)], freq: f64, tau: f64, noise: f64, seed: u32) -> Vec<f32> {
     let n = (dur_s * sr as f64).round() as usize;
     let mut st = seed;
     let mut out = vec![0.0f32; n];
@@ -31,6 +31,12 @@ fn build(sr: u32, dur_s: f64, onsets: &[(f64, f64)], freq: f64, tau: f64, noise:
         *o = v as f32;
     }
     out
+}
+
+/// White noise of the given peak amplitude.
+pub fn white_noise(n: usize, amp: f64, seed: u32) -> Vec<f32> {
+    let mut st = seed;
+    (0..n).map(|_| (amp * lcg(&mut st)) as f32).collect()
 }
 
 pub fn all() -> Vec<Sig> {

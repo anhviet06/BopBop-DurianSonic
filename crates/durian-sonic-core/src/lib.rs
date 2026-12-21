@@ -12,4 +12,4 @@ pub mod testsig;
 
 pub use analyzer::{Analysis, Analyzer, CLASS_NAMES};
 pub use error::CoreError;
-pub use taps::{DetectionMode, TapExtractor, MAX_TAPS_PER_RECORDING};
+pub use taps::{DetectionMode, StrictGate, TapCount, TapExtractor, MAX_TAPS_PER_RECORDING};
