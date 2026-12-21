@@ -5,6 +5,11 @@ use crate::dsp::ChannelNormStats;
 use crate::error::CoreError;
 use serde::Deserialize;
 
+/// Only `.meta.json` schema version known to this core.
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
+/// Both spellings that exist in the original code base.
+pub const ACCEPTED_ARCHITECTURES: [&str; 2] = ["MobileNetV4-Conv-Small", "mobilenetv4_conv_small"];
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct BundleMeta {
     pub schema_version: u32,
@@ -32,8 +37,18 @@ impl BundleMeta {
 
     pub fn validate(&self) -> Result<(), CoreError> {
         let bad = |m: &str| Err(CoreError::MetaInvalid(m.to_string()));
-        if self.architecture != "mobilenetv4_conv_small" {
-            return bad("architecture is not mobilenetv4_conv_small");
+        if self.schema_version != SUPPORTED_SCHEMA_VERSION {
+            return Err(CoreError::MetaInvalid(format!(
+                "unsupported schema_version {} (supported: {SUPPORTED_SCHEMA_VERSION})",
+                self.schema_version
+            )));
+        }
+        // training/pipeline.rs writes "MobileNetV4-Conv-Small"; save_bundle writes "mobilenetv4_conv_small".
+        if !ACCEPTED_ARCHITECTURES.contains(&self.architecture.as_str()) {
+            return Err(CoreError::MetaInvalid(format!(
+                "architecture '{}' is not one of {ACCEPTED_ARCHITECTURES:?}",
+                self.architecture
+            )));
         }
         if self.input_channels != 3 || self.input_height != 128 || self.input_width != 128 {
             return bad("input shape is not 3x128x128");
@@ -55,5 +70,29 @@ impl BundleMeta {
 
     pub fn norm_stats(&self) -> ChannelNormStats {
         ChannelNormStats { mean: self.channel_norm_mean, std: self.channel_norm_std }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn json(arch: &str, schema: u32) -> String {
+        format!(r#"{{"schema_version":{schema},"architecture":"{arch}","input_channels":3,"input_height":128,"input_width":128,
+          "num_classes":3,"pooling_mode":"freq_preserve","freq_bands":4,"head_proj_dim":128,"physics_features_dim":4,"num_parameters":1,
+          "channel_norm_mean":[0.4,0.0,0.0],"channel_norm_std":[0.3,0.1,0.1]}}"#)
+    }
+
+    #[test]
+    fn both_architecture_spellings_ok() {
+        assert!(BundleMeta::from_json(&json("MobileNetV4-Conv-Small", 2)).is_ok());
+        assert!(BundleMeta::from_json(&json("mobilenetv4_conv_small", 2)).is_ok());
+    }
+
+    #[test]
+    fn other_architecture_or_schema_rejected() {
+        assert!(BundleMeta::from_json(&json("resnet", 2)).is_err());
+        let e = BundleMeta::from_json(&json("MobileNetV4-Conv-Small", 3)).unwrap_err();
+        assert!(e.to_string().contains("schema_version"));
     }
 }
