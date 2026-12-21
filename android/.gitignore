@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+local.properties
+app/src/main/jniLibs/
+app/src/androidTest/assets/TEST_ONLY_*
+*.keystore
+*.jks
