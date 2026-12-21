@@ -5,9 +5,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
 import java.util.concurrent.Callable
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class DetectionMode(val code: Int) { STRICT(0), ORIGINAL_COMPAT(1) }
 
@@ -33,8 +37,19 @@ class Extraction(val usedFallback: Boolean, val onsetsFound: Int, val taps: List
  */
 class CoreEngine private constructor(private val executor: ExecutorService) : Closeable {
     private var handle: Long = 0L
+    private val closed = AtomicBoolean(false)
+    private val loads = AtomicInteger(0)
 
-    private fun <T> submit(block: () -> T): Future<T> = executor.submit(Callable { block() })
+    /** How many times a model was loaded into this engine (tests use it to prove a screen rotation does not reload). */
+    val loadCount: Int get() = loads.get()
+    val isClosed: Boolean get() = closed.get()
+
+    /** Runs [block] on the engine thread. Fails the returned future (never throws) once the engine is closed. */
+    internal fun <T> submit(block: () -> T): Future<T> = try {
+        executor.submit(Callable { block() })
+    } catch (e: RejectedExecutionException) {
+        CompletableFuture<T>().also { it.completeExceptionally(IllegalStateException("engine closed", e)) }
+    }
 
     private fun requireOffMainThread() {
         check(Looper.myLooper() != Looper.getMainLooper()) { "Native core must not run on the UI thread" }
@@ -45,6 +60,8 @@ class CoreEngine private constructor(private val executor: ExecutorService) : Cl
         if (handle != 0L) NativeCore.nativeFree(handle)
         handle = 0L
         handle = NativeCore.nativeLoad(mpkPath, metaJson)
+        loads.incrementAndGet()
+        Unit
     }
 
     fun analyze(pcm: FloatArray, sampleRate: Int, mode: DetectionMode = DetectionMode.STRICT): Future<Analysis> = submit {
@@ -67,11 +84,16 @@ class CoreEngine private constructor(private val executor: ExecutorService) : Cl
 
     fun version(): Future<String> = submit { NativeCore.nativeVersion() }
 
-    /** Test hook: provokes a Rust panic; the Future fails with CoreException("PANIC|..."). */
-    fun debugPanic(): Future<Unit> = submit { NativeCore.nativeDebugPanic() }
-
+    /**
+     * Non-blocking close: safe to call on the UI thread. Work already queued (including a running analysis) finishes
+     * first, then the native model is freed on the engine thread and the thread stops. New work fails its future.
+     */
     override fun close() {
-        executor.submit { if (handle != 0L) NativeCore.nativeFree(handle); handle = 0L }.get()
+        if (!closed.compareAndSet(false, true)) return
+        try {
+            executor.execute { if (handle != 0L) NativeCore.nativeFree(handle); handle = 0L }
+        } catch (_: RejectedExecutionException) {
+        }
         executor.shutdown()
     }
 
