@@ -1,0 +1,9 @@
+{
+  "name": "short_22k",
+  "sample_rate": 22050,
+  "n_input": 6615,
+  "n_resampled": 6615,
+  "onsets_found": 1,
+  "n_taps": 1,
+  "physics": [[0.7360665, 0.33064273, 0.15432128, 0.5015802]]
+}

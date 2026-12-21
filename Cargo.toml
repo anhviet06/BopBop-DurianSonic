@@ -18,6 +18,9 @@ opt-level = 1
 [profile.release]
 debug = 0
 
+[workspace]
+members = ["crates/durian-sonic-core"]
+
 [lib]
 name = "durian_sonic"
 path = "src/lib.rs"
@@ -58,6 +61,7 @@ rand_chacha = "0.10.0"
 criterion = "0.8.2"
 approx = "0.7.0"
 tempfile = "3.27.0"
+durian-sonic-core = { path = "crates/durian-sonic-core" }
 
 [[bench]]
 name = "training_benchmarks"

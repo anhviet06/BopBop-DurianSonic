@@ -2545,6 +2545,7 @@ dependencies = [
  "clap",
  "criterion",
  "csv",
+ "durian-sonic-core",
  "ndarray 0.17.2",
  "rand 0.10.5",
  "rand_chacha 0.10.0",
@@ -2559,6 +2560,21 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "durian-sonic-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "approx",
+ "burn",
+ "ndarray 0.17.2",
+ "realfft",
+ "rubato",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

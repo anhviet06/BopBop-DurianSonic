@@ -1,0 +1,9 @@
+{
+  "name": "silence_22k",
+  "sample_rate": 22050,
+  "n_input": 66150,
+  "n_resampled": 66150,
+  "onsets_found": 0,
+  "n_taps": 1,
+  "physics": [[0.0, 0.0, 0.0, 0.0]]
+}
