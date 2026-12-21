@@ -2,9 +2,6 @@ package com.bopbop.app.domain
 
 import kotlinx.coroutines.flow.Flow
 
-/** Number of clear taps needed before the app stops listening and analyses. Provisional (spec section 10.2, T1.5). */
-const val DEFAULT_TARGET_TAPS = 5
-
 enum class RipenessKind { UNRIPE, RIPE, OVERRIPE }
 
 /** Shown as words (Cao / Vừa), never as a percentage. Thresholds wait for T1.5. */
@@ -17,9 +14,15 @@ sealed interface MeasureOutcome {
     data object Uncertain : MeasureOutcome
 }
 
-enum class ListenFailure { NO_MODEL, TOO_NOISY, TIMEOUT }
+/** Why a measurement stopped without a ripeness result. */
+enum class ListenFailure { NO_MODEL, TOO_NOISY, TIMEOUT, CLIPPED, MIC_BUSY, INTERRUPTED, BACKGROUNDED, ERROR }
 
 sealed interface ListenEvent {
+    /** Recording started; [info] says which source/rate/effects were really used (debug builds show it). */
+    data class Started(val info: String, val targetTaps: Int) : ListenEvent
+
+    /** Surroundings too loud right now (live warning, listening continues). */
+    data class Noise(val tooLoud: Boolean) : ListenEvent
     data class Tap(val heard: Int, val target: Int) : ListenEvent
     data object Analyzing : ListenEvent
     data class Done(val outcome: MeasureOutcome) : ListenEvent
@@ -36,17 +39,22 @@ enum class Availability { AVAILABLE, NO_MODEL }
 interface MeasureSource {
     /** True for simulated data; the UI then shows the "DỮ LIỆU GIẢ" banner on every screen. */
     val isFake: Boolean
+
+    /** True when the source records from the microphone (needs the RECORD_AUDIO permission). */
+    val needsMicrophone: Boolean get() = false
     val availability: Availability
     fun measure(targetTaps: Int): Flow<ListenEvent>
 }
 
 enum class Feedback { CORRECT, WRONG }
 
-/** In-memory only (Phase 5 adds on-device storage). */
+/** Real measurements are stored on the device (data/HistoryStore); entries from fake sources stay in memory only. */
 data class HistoryEntry(
     val id: Long,
     val timeMillis: Long,
     val kind: RipenessKind,
     val confidence: Confidence,
     val feedback: Feedback? = null,
+    /** Set when the user said "Sai" and chose what the fruit really was. */
+    val trueKind: RipenessKind? = null,
 )
