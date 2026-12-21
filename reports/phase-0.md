@@ -1,9 +1,9 @@
 # Báo cáo Phase 0: Khảo sát và lập kế hoạch
 
 ## 1. Tóm tắt
-- Trạng thái: **BỊ CHẶN (một phần)**. Khảo sát code, dữ liệu và môi trường đã xong. Ba thứ chưa có: `specs/001-bop-bop/spec.md`, file trọng số và file âm thanh.
-- Không có file spec trên ổ D, nên chưa đối chiếu được yêu cầu sản phẩm. `plan.md` và `tasks.md` chỉ dựa trên prompt và code, ghi là "nháp".
-- Quan trọng nhất: repo **chưa có code suy luận** (Phase 4 mới chỉ là tài liệu). Repo cũng **không có trọng số huấn luyện và không có WAV** trên ổ D. Không có hai thứ này thì không làm được T1.3, T1.4 và T2.4. Không có điện thoại nối máy và chưa cài target Rust cho Android.
+- Trạng thái: **ĐẠT MỘT PHẦN**. Khảo sát code, dữ liệu, môi trường máy ảo và spec đã xong (cập nhật theo prompt dùng máy ảo và spec đã có). Còn thiếu: file trọng số và file âm thanh.
+- Spec đã đọc, không mâu thuẫn trực tiếp với prompt (mục 6 liệt kê điểm cần lưu ý). `plan.md` và `tasks.md` đã viết lại theo prompt mới (Phase 0–8).
+- Quan trọng nhất: repo **chưa có code suy luận** (Phase 4 cũ mới chỉ là tài liệu) và **không có trọng số huấn luyện, không có WAV** trên ổ D. Không có hai thứ này thì không làm được T1.3, T1.4 và T2.4. Máy ảo `Pixel_6` (x86_64) đã có và chạy được; chưa cài target Rust cho Android.
 
 ## 2. Task
 | Task | Trạng thái | Bằng chứng |
@@ -12,13 +12,13 @@
 | T0.2 Luồng WAV → kết quả | Xong (đối chiếu mục 2 của prompt ở 4.2) | `src/dsp.rs`, `src/training/extraction.rs`, `src/training/aggregation.rs`, `src/model.rs` |
 | T0.3 Trọng số | **BỊ CHẶN**: không có file | Mục 4.3 |
 | T0.4 Dữ liệu | Một phần: có CSV, không có WAV | Mục 4.4 |
-| T0.5 Môi trường | Xong | Mục 4.5 |
-| T0.6 plan.md, tasks.md | Xong bản nháp, thiếu spec | `specs/001-bop-bop/plan.md`, `tasks.md` |
+| T0.5 Môi trường (máy ảo) | Xong | Mục 4.5 |
+| T0.6 plan.md, tasks.md | Xong, theo spec và prompt mới | `specs/001-bop-bop/plan.md`, `tasks.md` |
 
 ## 3. Điều kiện đạt
 | Điều kiện | Kết quả thật | Đạt? |
 |---|---|---|
-| Có đủ câu trả lời | Thiếu: spec, trọng số, WAV, điện thoại | Không |
+| Có đủ câu trả lời | Thiếu: trọng số, WAV (T0.3, một phần T0.4). Spec và máy ảo đã có | Một phần |
 | Có danh sách rủi ro | Mục 7 | Có |
 | Code gốc chưa bị sửa | Chỉ thêm `reports/`, `specs/001-bop-bop/` trên nhánh `feat/bop-bop-android`. Chưa chạy build nào, nên `target/` không đổi | Có |
 
@@ -83,23 +83,34 @@ Lưu ý lớn: **không có đường code suy luận** (`src/inference.rs`, `sr
 ### 4.5 Môi trường (T0.5)
 | Mục | Kết quả |
 |---|---|
-| Android SDK | `D:\Android-SDK` (ANDROID_HOME đặt đúng). Platform 34, 35, 36, 37.0; build-tools 35.0.0, 36.0.0; cmake 3.22.1 |
-| NDK | 28.2.13676358 và 30.0.16248370. `ANDROID_NDK_HOME` chưa đặt |
 | Android Studio | `D:\Android` (có `studio64.exe`) |
+| Android SDK | `D:\Android-SDK` (ANDROID_HOME đúng). Platform 34, 35, 36, 37.0; build-tools 35.0.0, 36.0.0; cmake 3.22.1 |
+| NDK | 28.2.13676358 và 30.0.16248370. `ANDROID_NDK_HOME` chưa đặt. Cả hai hỗ trợ trang nhớ 16 KB (r28+) |
 | Java | `JAVA_HOME` = JDK 21; `java` trên PATH là JDK 25. Dùng JDK 21 cho Gradle |
-| Target Rust Android | **Chưa cài** (liệt kê có sẵn nhưng không có mục "installed" cho android) |
-| cargo-ndk | **Chưa cài** |
-| Gradle | Chưa thấy trên PATH (dùng wrapper của dự án mới) |
-| Điện thoại | `adb devices`: **không có thiết bị**. Có system-image Android 37.2 để dùng máy ảo |
-| Ổ D trống | ~99,8 GB. CARGO_HOME/RUSTUP_HOME đều ở `D:\Rust` |
-- Toolchain là `windows-gnu`. Dùng được cho cross-compile Android, nhưng chưa thử.
+| Target Rust Android | **Chưa cài** (`rustup target list --installed` chỉ có `x86_64-pc-windows-gnu`) |
+| cargo-ndk | **Chưa cài**. Gradle wrapper sẽ có khi tạo dự án Android |
+| Máy tính | AMD Ryzen 5 6600H (x86_64) → máy ảo chạy ABI `x86_64`. WHPX dùng được (`emulator-check accel`: "WHPX(10.0.26300) is installed and usable") |
+| System image đã cài | `android-37.2` `google_apis_ps16k` x86_64 (không có Play) và `google_apis_playstore_ps16k` x86_64. Cả hai là **trang nhớ 16 KB** |
+| Máy ảo đang có | 1 AVD: `Pixel_6` (`D:\.android\avd`), Android API 37.2, x86_64, RAM 2 GB, 4 nhân, `hw.audioInput=yes` (có micro ảo). Chưa khởi động thử |
+| Không có sẵn | Image `arm64-v8a`. Máy ảo Intel/AMD không chạy arm64 → `arm64-v8a` chỉ build `.so` để kiểm tra biên dịch, không chạy được ở Phase 0–5 |
+| Máy thật | Không cần đến Phase 6. `adb devices` hiện không có thiết bị |
+| Ổ D trống | ~99,8 GB. CARGO_HOME/RUSTUP_HOME ở `D:\Rust` |
+- Không cần tạo máy ảo mới. Nếu cần máy ảo thứ hai (ví dụ Android 14 cho minSdk): Android Studio → Device Manager → Create Device → chọn image x86_64 đã tải.
+- Chưa dùng `emulator`/`adb` để chạy thật, nên chưa biết app chạy trên máy ảo có RAM 2 GB đủ không.
 
 ## 5. Thay đổi
 - Thêm: `reports/phase-0.md`, `specs/001-bop-bop/plan.md`, `specs/001-bop-bop/tasks.md`. Tạo nhánh `feat/bop-bop-android`. Không sửa, xóa file có sẵn. Không thêm dependency.
 
 ## 6. Khác với kế hoạch hoặc spec
-- **Không có `specs/001-bop-bop/spec.md`** (thư mục `specs/` chỉ có 001–005 của giai đoạn huấn luyện). Mình không tự viết spec. Các mục FR/SC/US không đối chiếu được.
-- Tên thư mục `specs/001-phase1-data-config` trùng số `001` với `001-bop-bop`. Không ảnh hưởng chức năng nhưng dễ nhầm.
+Đã đọc `spec.md` (bản nháp, 2026-12-21). Không có mâu thuẫn trực tiếp với prompt. Điểm cần lưu ý:
+- **Chỗ lệch giữa code/tài liệu cũ và spec:** `docs/phases/PHASE_4` đề xuất tối thiểu 3 cú gõ và chỉ áp ngưỡng cho lớp Ripe; spec đề xuất 5 cú và "Chưa chắc" áp cho mọi lớp (US1.4). Theo prompt, chốt ở T1.5 bằng validation.
+- **FR-06 / mục 10.1:** spec yêu cầu ghi "đã thử trên giống nào" nhưng CSV **không có cột giống**. Không biết điền gì cho tới khi bạn trả lời.
+- **FR-01 (tay, cán dao, que gỗ):** dữ liệu không ghi cách gõ nên không kiểm chứng được app hoạt động với cả ba.
+- **FR-04, SC-03:** "khớp mô hình gốc / 100%" cần trọng số và WAV mới kiểm được. Prompt dùng sai số xác suất 0,001 trên máy tính và 0,01 trên máy ảo; spec không nêu số.
+- **SC-01 (≤ 2 giây):** đo trên máy ảo chỉ để tham khảo; kết luận ở Phase 6.
+- **US3.4, US4:** cần mạng; prompt khóa tới Phase 8 và không khai quyền Internet trước đó. Phù hợp.
+- Phase 8 trong prompt mới (trước là 7) tương ứng phần giá/gửi dữ liệu của spec.
+- Tên thư mục `specs/001-phase1-data-config` trùng số `001` với `001-bop-bop`. Không ảnh hưởng chức năng.
 - 528 bản ghi so với 3.525 (mục 4.4). Tham số: 408K trong doc so với 2,5–3,2 triệu.
 
 ## 7. Lỗi còn lại và rủi ro
@@ -108,16 +119,18 @@ Lưu ý lớn: **không có đường code suy luận** (`src/inference.rs`, `sr
 - R3 (cao): thống kê chuẩn hóa kênh (mean/std của train) có thể không được lưu cùng `.mpk` (bundle ghi 0/1). Thiếu nó thì kết quả trên app lệch. Cần kiểm tra khi có file.
 - R4 (trung bình): bộ phát hiện cú gõ có fallback và giới hạn 12 cú. Hành vi với tiếng ồn, tiếng nói, im lặng chưa rõ. Phải kiểm ở T1.2.
 - R5 (trung bình): model huấn luyện trên điện thoại cụ thể. Chưa kiểm chứng trên trái mới và máy khác.
+- R8 (trung bình): máy ảo x86_64 không phản ánh tốc độ arm64 và micro thật; con số SC-01 chỉ kết luận được ở Phase 6. Thư viện arm64 chưa chạy thử được tới đó.
+- R9 (thấp): máy ảo `Pixel_6` chỉ có 2 GB RAM; mô hình + Burn có thể thiếu RAM. Đo ở T2.5.
 - R6 (thấp): nhiều crate có thể không build trên Android (wgpu). Giải pháp: crate lõi tắt `wgpu`.
 - R7 (thấp): trang nhớ 16 KB cần NDK r28+ hoặc cờ liên kết. NDK 28.2 đã có.
 
 ## 8. Câu hỏi cần quyết định
-1. **Spec ở đâu?** (a) Bạn đặt `spec.md` vào `D:\DurianSonic\specs\001-bop-bop\`; (b) bạn dán nội dung để mình lưu lại; (c) mình viết spec nháp từ prompt để bạn duyệt. Đề xuất (a) hoặc (b).
-2. **Trọng số ở đâu?** Cần `durian_android.mpk` + `.meta.json` đúng bản 99,1%. Nếu chưa có, bạn muốn train lại không? (Prompt cấm tự train khi chưa duyệt.) Đề xuất: tìm lại file, nếu mất thì bạn duyệt riêng một việc train.
-3. **WAV ở đâu?** Cần `sound_android/` (ít nhất val + 15 file chuẩn). Đề xuất: bạn chép vào `D:\DurianSonic\data\sound_android\`.
-4. **Điện thoại thật:** bạn nối máy và bật gỡ lỗi USB, hay tạm dùng máy ảo x86_64? Đề xuất: nối máy thật (đo thời gian trên máy ảo không có ý nghĩa).
-5. **Trường hợp không phát hiện cú gõ:** app nên báo lỗi hay vẫn dùng khung ồn nhất như code gốc? Đề xuất: báo lỗi "chưa nghe thấy tiếng gõ" (khác code gốc nên cần bạn duyệt).
-6. **Con số 528:** từ đâu? Đề xuất: bạn cho biết, để mình ghi đúng cỡ mẫu khi báo cáo.
+1. **Trọng số ở đâu?** Cần `durian_android.mpk` + `.meta.json` đúng bản 99,1%. Nếu mất, train lại cần bạn duyệt riêng. Đề xuất: bạn tìm lại file và chép vào `D:\DurianSonic\artifacts\`.
+2. **WAV ở đâu?** Cần `data\sound_android\` (ít nhất tập validation và ≥5 file mỗi lớp). Đề xuất: chép nguyên thư mục.
+3. **Spec mục 10:** hai giống chính là gì (cũng để điền FR-06)? Cú gõ tối thiểu: 5 như spec hay 3 như tài liệu cũ? Đề xuất: chốt ở T1.5 theo validation.
+4. **Không phát hiện cú gõ:** app báo lỗi "chưa nghe thấy tiếng gõ" (khác code gốc, dùng khung to nhất) hay giữ như gốc? Đề xuất: báo lỗi.
+5. **Con số 528 bản ghi:** từ đâu? Đề xuất: bạn cho biết để ghi đúng cỡ mẫu.
+6. **Cài công cụ (cần tải về):** `rustup target add aarch64-linux-android x86_64-linux-android` và `cargo install cargo-ndk`. Đề xuất: đồng ý, đặt ở `D:\Rust`.
 
 ## 9. Đề xuất phase sau
-Chỉ làm Phase 1 khi có câu trả lời cho câu 1–3. Nếu chưa có trọng số/WAV, Phase 1 vẫn làm được T1.1 và T1.2 (tách crate, API, test với tín hiệu tổng hợp, chưa so với chuẩn). Mình đề xuất duyệt theo hướng này nhưng T1.3–T1.5 vẫn dừng đến khi đủ dữ liệu. Việc nhỏ có thể làm song song: `rustup target add aarch64-linux-android x86_64-linux-android` và cài `cargo-ndk` (cần bạn đồng ý vì tải về).
+Phase 1 vẫn làm được T1.1 và T1.2 (tách crate, API, test bằng tín hiệu tổng hợp). T1.3–T1.5 chờ trọng số và WAV (câu 1–2). Câu 6 cần cho Phase 2. Bạn nhắn `DUYỆT PHASE 1` khi sẵn sàng.
