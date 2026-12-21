@@ -15,6 +15,12 @@ import java.util.concurrent.atomic.AtomicInteger
 
 enum class DetectionMode(val code: Int) { STRICT(0), ORIGINAL_COMPAT(1) }
 
+/** Strict noise-gate values (from thresholds.json). */
+data class GateConfig(val minPeakToFloor: Float = 4.0f, val minPeakRms: Float = 0.002f)
+
+/** Live counter output. Positions are in samples at 22,050 Hz. */
+class TapCount(val count: Int, val lastCenter22k: Int, val samples22k: Int, val elapsedUs: Int)
+
 class Analysis(
     val validTaps: Int,
     val onsetsFound: Int,
@@ -44,6 +50,10 @@ class CoreEngine private constructor(private val executor: ExecutorService) : Cl
     val loadCount: Int get() = loads.get()
     val isClosed: Boolean get() = closed.get()
 
+    /** Noise gate used by analyze/countTaps in Strict mode. Set once from thresholds.json at app start. */
+    @Volatile
+    var gate: GateConfig = GateConfig()
+
     /** Runs [block] on the engine thread. Fails the returned future (never throws) once the engine is closed. */
     internal fun <T> submit(block: () -> T): Future<T> = try {
         executor.submit(Callable { block() })
@@ -67,7 +77,8 @@ class CoreEngine private constructor(private val executor: ExecutorService) : Cl
     fun analyze(pcm: FloatArray, sampleRate: Int, mode: DetectionMode = DetectionMode.STRICT): Future<Analysis> = submit {
         requireOffMainThread()
         check(handle != 0L) { "model not loaded" }
-        parse(NativeCore.nativeAnalyze(handle, pcm, sampleRate, mode.code))
+        val g = gate
+        parse(NativeCore.nativeAnalyze(handle, pcm, sampleRate, mode.code, g.minPeakToFloor, g.minPeakRms))
     }
 
     fun extractTaps(pcm: FloatArray, sampleRate: Int, mode: DetectionMode = DetectionMode.STRICT): Future<Extraction> = submit {
@@ -80,6 +91,14 @@ class CoreEngine private constructor(private val executor: ExecutorService) : Cl
             TapFeatures(a[o].toInt(), a.copyOfRange(o + 1, o + 5), a.copyOfRange(o + 5, o + stride))
         }
         Extraction(a[1] != 0f, a[2].toInt(), taps)
+    }
+
+    /** Cheap live counter (no model). Only for the on-screen number and auto-stop; the result comes from [analyze]. */
+    fun countTaps(pcm: FloatArray, sampleRate: Int): Future<TapCount> = submit {
+        requireOffMainThread()
+        val g = gate
+        val a = NativeCore.nativeCountTaps(pcm, sampleRate, g.minPeakToFloor, g.minPeakRms)
+        TapCount(a[0], a[1], a[2], a[3])
     }
 
     fun version(): Future<String> = submit { NativeCore.nativeVersion() }

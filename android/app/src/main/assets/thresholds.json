@@ -1,0 +1,28 @@
+{
+  "_status": "TẠM (provisional). Chưa hiệu chỉnh: chờ T1.5 (validation) và WAV thật. Đây KHÔNG phải số đã kiểm chứng. Mọi ngưỡng của app nằm trong file này.",
+
+  "noise_gate": {
+    "_note": "Lọc ồn trong chế độ Strict của lõi Rust. Cú gõ phải cao hơn nền ồn của chính bản ghi ít nhất min_peak_to_floor lần và không nhỏ hơn min_peak_rms. Không dùng độ 'đanh' để loại.",
+    "min_peak_to_floor": 4.0,
+    "min_peak_rms": 0.002
+  },
+
+  "result": {
+    "_note": "Quyết định 'Chưa chắc' và Cao/Vừa từ xác suất cả trái (chưa hiệu chỉnh temperature).",
+    "min_valid_taps": 3,
+    "uncertain_if_top_probability_below": 0.55,
+    "high_confidence_if_top_probability_at_least": 0.80
+  },
+
+  "listening": {
+    "_note": "Thời gian tính theo thời lượng âm thanh thu được.",
+    "target_taps": 5,
+    "tail_seconds": 0.8,
+    "max_wait_seconds": 20.0,
+    "max_record_seconds": 40.0,
+    "count_every_seconds": 0.4,
+    "noisy_floor_rms": 0.05,
+    "noisy_for_seconds": 2.0,
+    "clipped_fraction": 0.005
+  }
+}
