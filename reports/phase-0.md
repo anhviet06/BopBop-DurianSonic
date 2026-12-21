@@ -35,7 +35,7 @@
   - `clap`, `csv`, `criterion`, bộ vẽ PNG/SVG trong `training/visualization`: thuộc phần train.
   - `rubato 5.1.1`, `realfft`, `ndarray`: Rust thuần, dự kiến biên dịch được. **Chưa thử**.
 - Chưa chạy `cargo build` hay `cargo test`.
-- Tài liệu doc của `model.rs` ghi "~408K tham số", lệch với "2,5–3,2 triệu" ở prompt và ở docs sau. Chưa đo thật vì không có `.mpk`.
+- **Sửa theo chủ dự án (Phase 1a):** "408K" là ghi chú cũ ở đầu `model.rs`; test yêu cầu 2,5–3,2 triệu. Số đo thật của kiến trúc gốc: **2.752.835 tham số**, file `.mpk` FP32 khoảng 11,0 MB (xem `reports/phase-1a.md`).
 
 ### 4.2 Luồng thật (T0.2)
 ```
@@ -58,10 +58,10 @@ WAV/PCM
 |---|---|---|---|
 | 22,05 kHz, 0,8 s | có | có | khớp |
 | Log-Mel 128×128, 3 kênh, 4 đặc trưng vật lý | có | có | khớp |
-| MobileNetV4-Conv-Small, 4 dải tần, vật lý 4→32, 3 lớp | có | có | `pooling freq_preserve`, `freq_bands=4`, `head_proj_dim=128`. **Chưa kiểm chứng "4→32"**, cần đọc `AcousticFusionHead` kỹ hơn |
+| MobileNetV4-Conv-Small, 4 dải tần, vật lý 4→32, 3 lớp | có | có | `pooling freq_preserve`, `freq_bands=4`, `head_proj_dim=128`. **Đã xác nhận**: `AcousticFusionHead::new` có `Linear(4 → 32)` + LayerNorm + ReLU |
 | Gộp bằng entropy | có | có | khớp |
 | Tối đa 12 cú, fallback khi không có cú | không nhắc | **có** | Khác prompt. Phase 1 cần quyết định: app có nên cho "không có cú gõ" chạy ra kết quả không? (xem câu hỏi 2) |
-| Z-score theo thống kê train | không nhắc | có | **Thống kê này phải đi kèm trọng số**. `save_bundle` hiện ghi mean=0, std=1 (giá trị giữ chỗ) → xem rủi ro R3 |
+| Z-score theo thống kê train | không nhắc | có | **Sửa theo chủ dự án:** `training/pipeline.rs` ghi mean/std thật vào `.meta.json`; chỉ `save_bundle` ghi 0/1. App chỉ dùng meta từ pipeline và từ chối meta mean=0, std=1 (đã cài ở core, Phase 1a). R3 hạ xuống trung bình |
 | Số tham số, dưới 20 MB | có | cấu hình `max_model_size_bytes = 20_000_000` | chưa đo |
 | Macro-F1 99,1% / 528 bản ghi Android | có | **Không khớp dữ liệu**: CSV Android có 3.525 bản ghi | Không tìm thấy 528 ở đâu. Không đưa vào app (đúng prompt) |
 
@@ -116,7 +116,7 @@ Lưu ý lớn: **không có đường code suy luận** (`src/inference.rs`, `sr
 ## 7. Lỗi còn lại và rủi ro
 - R1 (cao): không có trọng số và WAV, nên không có chuẩn đối chiếu, các phase 1, 2 bị chặn.
 - R2 (cao): `flex` backend của Burn 0.22 trên Android arm64 chưa thử. Có thể chậm hoặc lỗi biên dịch. Đây là rủi ro lớn nhất của Phase 2.
-- R3 (cao): thống kê chuẩn hóa kênh (mean/std của train) có thể không được lưu cùng `.mpk` (bundle ghi 0/1). Thiếu nó thì kết quả trên app lệch. Cần kiểm tra khi có file.
+- R3 (trung bình, đã giảm): thống kê chuẩn hóa. Pipeline ghi mean/std thật; core từ chối meta giữ chỗ 0/1. Vẫn cần kiểm tra `.meta.json` thật khi có file.
 - R4 (trung bình): bộ phát hiện cú gõ có fallback và giới hạn 12 cú. Hành vi với tiếng ồn, tiếng nói, im lặng chưa rõ. Phải kiểm ở T1.2.
 - R5 (trung bình): model huấn luyện trên điện thoại cụ thể. Chưa kiểm chứng trên trái mới và máy khác.
 - R8 (trung bình): máy ảo x86_64 không phản ánh tốc độ arm64 và micro thật; con số SC-01 chỉ kết luận được ở Phase 6. Thư viện arm64 chưa chạy thử được tới đó.
