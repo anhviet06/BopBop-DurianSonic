@@ -184,8 +184,10 @@ pub extern "system" fn Java_com_bopbop_core_NativeCore_nativeExtractTaps<'l>(
     })
 }
 
-/// Test hook: always panics, to prove a Rust panic reaches Kotlin as CoreException("PANIC|...").
+/// Test hook (feature `test-hooks`, debug builds only): always panics, to prove a Rust panic reaches Kotlin as
+/// CoreException("PANIC|..."). The symbol does not exist in release libraries.
+#[cfg(feature = "test-hooks")]
 #[no_mangle]
-pub extern "system" fn Java_com_bopbop_core_NativeCore_nativeDebugPanic<'l>(mut env: JNIEnv<'l>, _c: JClass<'l>) {
+pub extern "system" fn Java_com_bopbop_core_DebugHooks_nativeDebugPanic<'l>(mut env: JNIEnv<'l>, _c: JClass<'l>) {
     guard(&mut env, (), |_| -> Result<(), Failure> { panic!("intentional test panic") })
 }

@@ -13,3 +13,7 @@ crate-type = ["cdylib", "rlib"]
 durian-sonic-core = { path = "../durian-sonic-core" }
 jni = "=0.21.1"
 serde_json = "1.0.157"
+
+[features]
+# Exposes DebugHooks.nativeDebugPanic (used only by androidTest). NEVER enabled for release builds.
+test-hooks = []

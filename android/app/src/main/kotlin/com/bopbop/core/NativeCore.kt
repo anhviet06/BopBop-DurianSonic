@@ -11,5 +11,4 @@ internal object NativeCore {
     external fun nativeFree(handle: Long)
     external fun nativeAnalyze(handle: Long, pcm: FloatArray, sampleRate: Int, mode: Int): String
     external fun nativeExtractTaps(pcm: FloatArray, sampleRate: Int, mode: Int): FloatArray
-    external fun nativeDebugPanic()
 }

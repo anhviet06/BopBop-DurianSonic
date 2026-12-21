@@ -2,7 +2,9 @@
 build/
 app/build/
 local.properties
-app/src/main/jniLibs/
+app/src/debug/jniLibs/
+app/src/release/jniLibs/
 app/src/androidTest/assets/TEST_ONLY_*
 *.keystore
 *.jks
+.kotlin/
