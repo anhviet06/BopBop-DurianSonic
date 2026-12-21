@@ -19,7 +19,7 @@ opt-level = 1
 debug = 0
 
 [workspace]
-members = ["crates/durian-sonic-core"]
+members = ["crates/durian-sonic-core", "crates/durian-sonic-android"]
 
 [lib]
 name = "durian_sonic"

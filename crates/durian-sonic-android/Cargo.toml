@@ -1,0 +1,15 @@
+[package]
+name = "durian-sonic-android"
+version = "0.1.0"
+edition = "2021"
+description = "JNI bridge: Kotlin <-> durian-sonic-core. Panics and errors become Java exceptions."
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "durian_sonic_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+durian-sonic-core = { path = "../durian-sonic-core" }
+jni = "=0.21.1"
+serde_json = "1.0.157"
