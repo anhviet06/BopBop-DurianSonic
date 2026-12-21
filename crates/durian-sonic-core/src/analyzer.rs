@@ -9,6 +9,9 @@ use burn::tensor::{Device, Tensor, TensorData};
 use ndarray::Array2;
 use std::path::Path;
 
+/// Exact parameter count of MobileNetV4-Conv-Small + AcousticFusionHead (freq_preserve, 4 bands, head 128), measured on the original code.
+pub const EXPECTED_NUM_PARAMS: usize = 2_752_835;
+
 /// Class order used by the original: 0 = Unripe, 1 = Ripe, 2 = Overripe.
 pub const CLASS_NAMES: [&str; 3] = ["Unripe", "Ripe", "Overripe"];
 
@@ -50,7 +53,14 @@ impl Analyzer {
         );
         let model = model.load_mpk(mpk_path).map_err(|e| CoreError::ModelLoad(format!("{e:#}")))?;
         let n = model.num_params_count();
-        if n != meta.num_parameters {
+        // The architecture is fixed, so the model must always have exactly this many parameters.
+        if n != EXPECTED_NUM_PARAMS {
+            return Err(CoreError::MetaInvalid(format!(
+                "parameter count mismatch: model has {n}, expected {EXPECTED_NUM_PARAMS}"
+            )));
+        }
+        // meta.num_parameters == 0 means "not recorded" (the real meta.json has 0). A non-zero value must match.
+        if meta.num_parameters != 0 && meta.num_parameters != n {
             return Err(CoreError::MetaInvalid(format!(
                 "parameter count mismatch: model {n}, meta {}",
                 meta.num_parameters

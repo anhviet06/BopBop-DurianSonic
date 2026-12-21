@@ -110,3 +110,22 @@ fn corrupt_mpk_is_model_load_error() {
     let e = Analyzer::load(&bad, &serde_json::to_string(&pipeline_meta(n)).unwrap()).err().unwrap();
     assert!(matches!(e, CoreError::ModelLoad(_)), "{e:?}");
 }
+
+#[test]
+fn zero_num_parameters_means_not_recorded_and_is_accepted() {
+    let (_dir, mpk, _o, n, _d) = setup();
+    assert_eq!(n, durian_sonic_core::analyzer::EXPECTED_NUM_PARAMS);
+    // the real meta.json written by the training run has num_parameters = 0
+    let json = serde_json::to_string(&pipeline_meta(0)).unwrap();
+    Analyzer::load(&mpk, &json).expect("num_parameters = 0 must be accepted when the model has the expected size");
+}
+
+#[test]
+fn nonzero_num_parameters_must_still_match() {
+    let (_dir, mpk, _o, n, _d) = setup();
+    assert!(Analyzer::load(&mpk, &serde_json::to_string(&pipeline_meta(n)).unwrap()).is_ok());
+    for wrong in [1usize, n - 1, n + 1, 2_000_000] {
+        let e = Analyzer::load(&mpk, &serde_json::to_string(&pipeline_meta(wrong)).unwrap()).err().unwrap();
+        assert!(matches!(e, CoreError::MetaInvalid(ref s) if s.contains("parameter count")), "{wrong}: {e:?}");
+    }
+}
