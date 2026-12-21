@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bộp Bộp</string>
+
+    <!-- Chung -->
+    <string name="back">Quay lại</string>
+    <string name="cancel">Hủy</string>
+    <string name="close">Đóng</string>
+    <string name="estimate_note">Kết quả chỉ là ước lượng.</string>
+    <string name="fake_banner">DỮ LIỆU GIẢ</string>
+    <string name="fake_banner_desc">Cảnh báo: dữ liệu giả để thử giao diện, không phải kết quả thật</string>
+
+    <!-- Trang chính -->
+    <string name="home_title">Bộp Bộp</string>
+    <string name="home_bubble">Gõ thử trái nào, chú nghe cho!</string>
+    <string name="home_start">Gõ thử</string>
+    <string name="home_how_to">Xem cách gõ</string>
+    <string name="home_history_button">Lịch sử</string>
+    <string name="home_settings_button">Cài đặt</string>
+    <string name="home_no_model_title">Chưa có mô hình</string>
+    <string name="home_no_model_body">Bản này chưa có mô hình để đoán độ chín, nên chưa gõ thử được.</string>
+
+    <!-- Hướng dẫn gõ -->
+    <string name="guide_title">Cách gõ</string>
+    <string name="guide_step1">Đứng chỗ ít ồn, đưa điện thoại gần trái.</string>
+    <string name="guide_step2">Gõ vào vỏ trái bằng tay, cán dao hoặc que gỗ. Gõ dứt khoát.</string>
+    <string name="guide_step3">Gõ đủ %1$d cú rõ. Đủ số cú là chú tự dừng và đoán.</string>
+    <string name="guide_step_number">Bước %1$d</string>
+    <string name="guide_done">Đã hiểu</string>
+
+    <!-- Đang nghe -->
+    <string name="listening_title">Đang nghe</string>
+    <string name="listening_bubble">Gõ đi con, chú đang nghe...</string>
+    <string name="listening_count">Nghe rõ %1$d trên %2$d cú</string>
+    <string name="listening_hint">Đủ %1$d cú là chú tự dừng.</string>
+    <string name="listening_analyzing">Đang phân tích, chờ chú chút nghen...</string>
+    <string name="listening_tap_done">Cú %1$d, đã nghe</string>
+    <string name="listening_tap_pending">Cú %1$d, chưa nghe</string>
+
+    <!-- Kết quả -->
+    <string name="result_title">Kết quả</string>
+    <string name="result_unripe">Chưa chín</string>
+    <string name="result_ripe">Chín</string>
+    <string name="result_overripe">Chín quá</string>
+    <string name="result_uncertain">Chưa chắc</string>
+    <string name="advice_unripe">Chưa ăn được đâu, để thêm rồi gõ lại nghen.</string>
+    <string name="advice_ripe">Vừa ăn rồi đó!</string>
+    <string name="advice_overripe">Chín kỹ rồi, cơm có thể nhão. Hợp ai thích ăn mềm.</string>
+    <string name="advice_uncertain">Chú nghe chưa rõ, gõ lại giúp chú nghen.</string>
+    <string name="result_uncertain_hint">Đứng chỗ bớt ồn, đưa điện thoại gần trái và gõ dứt khoát hơn.</string>
+    <string name="confidence_label">Độ chắc chắn: %1$s</string>
+    <string name="confidence_high">Cao</string>
+    <string name="confidence_medium">Vừa</string>
+    <string name="feedback_question">Bổ ra rồi, chú đoán đúng không?</string>
+    <string name="feedback_correct">Đúng</string>
+    <string name="feedback_wrong">Sai</string>
+    <string name="feedback_reported_correct">Đã báo: Đúng</string>
+    <string name="feedback_reported_wrong">Đã báo: Sai</string>
+    <string name="feedback_not_reported">Chưa báo</string>
+    <string name="result_again_other">Gõ trái khác</string>
+    <string name="result_again_retry">Gõ lại</string>
+    <string name="result_summary">Kết quả: %1$s. Độ chắc chắn: %2$s. %3$s</string>
+    <string name="result_summary_uncertain">Kết quả: Chưa chắc. %1$s</string>
+
+    <!-- Lỗi khi nghe -->
+    <string name="failure_no_model_title">Chưa có mô hình</string>
+    <string name="failure_no_model_body">Bản này chưa có mô hình để đoán độ chín.</string>
+    <string name="failure_noisy_title">Chỗ ồn quá</string>
+    <string name="failure_noisy_body">Chung quanh ồn quá, chú nghe không rõ. Đứng chỗ bớt ồn rồi gõ lại nghen.</string>
+    <string name="failure_timeout_title">Chưa nghe cú nào</string>
+    <string name="failure_timeout_body">Chờ lâu mà chưa nghe tiếng gõ. Đưa điện thoại gần trái hơn rồi gõ lại nghen.</string>
+
+    <!-- Lịch sử -->
+    <string name="history_title">Lịch sử</string>
+    <string name="history_hint">Bổ trái xong, bấm vào đây báo chú đúng hay sai nghen.</string>
+    <string name="history_empty">Chưa có lần đo nào.</string>
+    <string name="history_clear_all">Xóa hết lịch sử</string>
+    <string name="history_clear_confirm_title">Xóa hết lịch sử?</string>
+    <string name="history_clear_confirm_body">Các lần đo trong danh sách sẽ bị xóa.</string>
+    <string name="history_clear_confirm_yes">Xóa hết</string>
+    <string name="history_today">Hôm nay, %1$s</string>
+    <string name="history_yesterday">Hôm qua, %1$s</string>
+    <string name="history_confidence">Chắc chắn: %1$s</string>
+    <string name="history_item_desc">%1$s, %2$s, %3$s, %4$s</string>
+
+    <!-- Cài đặt -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_language">Ngôn ngữ</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+    <string name="settings_language_note">Tiếng Anh sẽ có ở bản sau.</string>
+    <string name="settings_limits_title">App này đoán được tới đâu?</string>
+    <string name="settings_limits_body">Kết quả là ước lượng từ tiếng gõ. Chưa rõ app đã được kiểm tra trên giống nào, nên chỉ nên tham khảo.</string>
+    <string name="settings_version">Phiên bản %1$s</string>
+
+    <!-- Hình chú Tư (mô tả cho TalkBack) -->
+    <string name="chu_tu_desc">Hình chú Tư</string>
+
+    <!-- Chỉ dùng cho bản debug -->
+    <string name="debug_panel_title">Chỉ bản thử: chọn kết quả giả cho lần gõ tới</string>
+    <string name="debug_round_robin">Lần lượt</string>
+    <string name="debug_noisy">Quá ồn</string>
+    <string name="debug_timeout">Chờ lâu</string>
+</resources>

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions in Phase 2a (microphone comes in Phase 3, Internet not before Phase 8). -->
+    <!-- No permissions in Phase 4a (microphone comes in Phase 3, Internet not before Phase 8). -->
     <application
+        android:name=".BopBopApp"
         android:allowBackup="false"
-        android:label="Bộp Bộp (Phase 2a)"
-        android:supportsRtl="true">
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
             android:exported="true">
