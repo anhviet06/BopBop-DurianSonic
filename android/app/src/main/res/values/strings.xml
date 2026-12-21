@@ -41,11 +41,11 @@
     <string name="result_title">Kết quả</string>
     <string name="result_unripe">Chưa chín</string>
     <string name="result_ripe">Chín</string>
-    <string name="result_overripe">Chín quá</string>
+    <string name="result_overripe">Già</string>
     <string name="result_uncertain">Chưa chắc</string>
     <string name="advice_unripe">Chưa ăn được đâu, để thêm rồi gõ lại nghen.</string>
     <string name="advice_ripe">Vừa ăn rồi đó!</string>
-    <string name="advice_overripe">Chín kỹ rồi, cơm có thể nhão. Hợp ai thích ăn mềm.</string>
+    <string name="advice_overripe">Trái già rồi, bổ ra ăn ngay được đó, đừng để lâu nghen.</string>
     <string name="advice_uncertain">Chú nghe chưa rõ, gõ lại giúp chú nghen.</string>
     <string name="result_uncertain_hint">Đứng chỗ bớt ồn, đưa điện thoại gần trái và gõ dứt khoát hơn.</string>
     <string name="confidence_label">Độ chắc chắn: %1$s</string>

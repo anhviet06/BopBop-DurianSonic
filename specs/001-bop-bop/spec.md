@@ -8,7 +8,7 @@ Tài liệu này chỉ nói app **làm gì** và **vì sao**. Công nghệ nằm
 
 ## 1. Mục tiêu
 
-Người mua sầu riêng thường không biết trái đã chín chưa nếu chưa bổ. Bộp Bộp nghe tiếng gõ vào vỏ và ước lượng trái **Chưa chín / Chín / Chín quá**, để người mua chọn trái dễ hơn ngay tại chợ hoặc siêu thị.
+Người mua sầu riêng thường không biết trái đã chín chưa nếu chưa bổ. Bộp Bộp nghe tiếng gõ vào vỏ và ước lượng trái **Chưa chín / Chín / Già**, để người mua chọn trái dễ hơn ngay tại chợ hoặc siêu thị.
 
 ## 2. Người dùng chính
 
@@ -86,7 +86,7 @@ Bác nhà vườn miền Tây hiền, vui tính: áo bà ba nâu, nón lá hơi 
 | Đang nghe | Nghiêng đầu, áp tai vào trái | "Gõ đi con, chú đang nghe..." |
 | Chưa chín | Lắc đầu, xua tay | "Chưa ăn được đâu, để thêm rồi gõ lại nghen." |
 | Chín | Cười tươi, giơ ngón cái | "Vừa ăn rồi đó!" |
-| Chín quá | Bật cười, gãi má | "Chín kỹ rồi, cơm có thể nhão. Hợp ai thích ăn mềm." |
+| Già | Bật cười, gãi má | "Trái già rồi, bổ ra ăn ngay được đó, đừng để lâu nghen." |
 | Chưa chắc | Gãi đầu | "Chú nghe chưa rõ, gõ lại giúp chú nghen." |
 
 Bản đầu dùng 6 hình tĩnh, chuyển động nhẹ.
