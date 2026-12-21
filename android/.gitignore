@@ -8,3 +8,7 @@ app/src/androidTest/assets/TEST_ONLY_*
 *.keystore
 *.jks
 .kotlin/
+
+# Mo hinh that va du lieu doi chieu: khong dua len git
+app/src/main/assets/model/
+handoff/

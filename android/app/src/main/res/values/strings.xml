@@ -76,7 +76,7 @@
     <string name="history_empty">Chưa có lần đo nào.</string>
     <string name="history_clear_all">Xóa hết lịch sử</string>
     <string name="history_clear_confirm_title">Xóa hết lịch sử?</string>
-    <string name="history_clear_confirm_body">Các lần đo trong danh sách sẽ bị xóa.</string>
+    <string name="history_clear_confirm_body">Tất cả các lần đo trong danh sách sẽ bị xóa khỏi máy.</string>
     <string name="history_clear_confirm_yes">Xóa hết</string>
     <string name="history_today">Hôm nay, %1$s</string>
     <string name="history_yesterday">Hôm qua, %1$s</string>
@@ -87,7 +87,9 @@
     <string name="settings_title">Cài đặt</string>
     <string name="settings_language">Ngôn ngữ</string>
     <string name="settings_language_vi">Tiếng Việt</string>
-    <string name="settings_language_note">Tiếng Anh sẽ có ở bản sau.</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_note_system">Đang theo ngôn ngữ của máy. Chọn một ngôn ngữ để đổi.</string>
+    <string name="settings_language_note_chosen">Đã chọn trong app. Có thể đổi lại bất cứ lúc nào.</string>
     <string name="settings_limits_title">App này đoán được tới đâu?</string>
     <string name="settings_limits_body">Kết quả là ước lượng từ tiếng gõ. Chưa rõ app đã được kiểm tra trên giống nào, nên chỉ nên tham khảo.</string>
     <string name="settings_version">Phiên bản %1$s</string>
@@ -96,8 +98,53 @@
     <string name="chu_tu_desc">Hình chú Tư</string>
 
     <!-- Chỉ dùng cho bản debug -->
-    <string name="debug_panel_title">Chỉ bản thử: chọn kết quả giả cho lần gõ tới</string>
+    <string name="debug_panel_title">Kết quả giả cho lần gõ tới:</string>
+    <string name="debug_source_title">Chỉ bản thử: nguồn âm thanh cho lần gõ tới</string>
+    <string name="debug_mode_mic">Micro thật</string>
+    <string name="debug_mode_clean">Tín hiệu: sạch</string>
+    <string name="debug_mode_noisy_taps">Tín hiệu: ồn + cú gõ</string>
+    <string name="debug_mode_loud">Tín hiệu: chỉ ồn</string>
+    <string name="debug_mode_quiet">Tín hiệu: im lặng</string>
+    <string name="debug_mode_fake">Kết quả giả</string>
+    <string name="debug_save_wav">Lưu bản ghi (WAV)</string>
+    <string name="debug_wav_saved">Đã lưu: %s</string>
+    <string name="debug_wav_failed">Không lưu được: %s</string>
     <string name="debug_round_robin">Lần lượt</string>
     <string name="debug_noisy">Quá ồn</string>
     <string name="debug_timeout">Chờ lâu</string>
+
+    <!-- Nghe: cảnh báo ồn -->
+    <string name="listening_noisy_warning">Chỗ ồn quá, chú nghe không rõ. Đứng chỗ bớt ồn nghen.</string>
+
+    <!-- Lỗi thu âm -->
+    <string name="failure_clipped_title">Tiếng gõ bị vỡ</string>
+    <string name="failure_clipped_body">Tiếng to quá nên âm bị vỡ. Đưa điện thoại xa trái một chút hoặc gõ nhẹ tay hơn rồi gõ lại nghen.</string>
+    <string name="failure_mic_busy_title">Micro đang bận</string>
+    <string name="failure_mic_busy_body">Có app khác đang dùng micro. Tắt app đó rồi gõ lại nghen.</string>
+    <string name="failure_interrupted_title">Bị gián đoạn</string>
+    <string name="failure_interrupted_body">Đang nghe thì có cuộc gọi hoặc app khác chen vào. Gõ lại nghen.</string>
+    <string name="failure_backgrounded_title">Đã dừng nghe</string>
+    <string name="failure_backgrounded_body">App xuống nền nên chú dừng nghe. Mở lại app và gõ lại nghen.</string>
+    <string name="failure_error_title">Có trục trặc</string>
+    <string name="failure_error_body">Có lỗi khi phân tích. Gõ lại giúp chú nghen.</string>
+
+    <!-- Quyền micro -->
+    <string name="permission_title">Micro</string>
+    <string name="permission_rationale_title">Cho chú nghe nghen?</string>
+    <string name="permission_rationale_body">Chú cần dùng micro để nghe tiếng gõ vào trái. Âm thanh chỉ được xử lý ngay trong máy, không gửi đi đâu.</string>
+    <string name="permission_continue">Tiếp tục</string>
+    <string name="permission_later">Để sau</string>
+    <string name="permission_denied_title">Chưa cho chú dùng micro</string>
+    <string name="permission_denied_body">Không có micro thì chú không nghe được tiếng gõ. Bấm nút dưới để cho phép nghen.</string>
+    <string name="permission_permanent_body">Micro đang bị tắt cho app này. Vào Cài đặt của máy, mục Quyền, bật Micro rồi quay lại nghen.</string>
+    <string name="permission_allow">Cho phép micro</string>
+    <string name="permission_open_settings">Mở Cài đặt của máy</string>
+
+    <!-- Phản hồi, xóa -->
+    <string name="feedback_true_title">Vậy trái thật ra là gì?</string>
+    <string name="feedback_reported_wrong_true">Đã báo: Sai (thật ra: %1$s)</string>
+    <string name="history_delete_one">Xóa lần đo này</string>
+    <string name="history_delete_one_confirm_title">Xóa lần đo này?</string>
+    <string name="history_delete_one_confirm_body">Lần đo này sẽ bị xóa khỏi máy.</string>
+    <string name="delete">Xóa</string>
 </resources>

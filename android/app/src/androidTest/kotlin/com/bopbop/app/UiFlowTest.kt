@@ -56,10 +56,14 @@ class UiFlowTest {
         sh("settings put system font_scale 1.0")
         fake = FakeMeasureSource(tapDelayMs = 40, analyzeDelayMs = 80)
         app.measureSource = fake
+        app.settings.guideSeen = true // the guide opens by itself on first run; tests that need it reset this
+        app.settings.language = "vi"
+        app.historyStore.save(emptyList())
     }
 
     @After fun tearDown() {
         scenario?.close()
+        app.settings.language = null
         inst.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
         sh("settings put system font_scale 1.0")
     }
@@ -75,7 +79,12 @@ class UiFlowTest {
     private fun tag(t: String) = rule.onNodeWithTag(t)
     private fun exists(t: String) = rule.onAllNodesWithTag(t).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(t: String, ms: Long = 15_000) = rule.waitUntil(ms) { exists(t) }
-    private fun str(id: Int, vararg a: Any) = inst.targetContext.getString(id, *a)
+    /** Strings of the language the app is forced to in these tests (the emulator itself is set to English). */
+    private var lang = "vi"
+    private fun str(id: Int, vararg a: Any): String {
+        val cfg = android.content.res.Configuration(inst.targetContext.resources.configuration).apply { setLocale(java.util.Locale(lang)) }
+        return inst.targetContext.createConfigurationContext(cfg).getString(id, *a)
+    }
 
     private fun measure(s: FakeScenario) {
         fake.next = s
@@ -184,11 +193,14 @@ class UiFlowTest {
         rule.onNode(hasContentDescription(str(R.string.back))).performClick()
         measure(FakeScenario.RIPE); waitFor("result_ripeness_RIPE")
         tag("btn_wrong").performScrollTo().performClick()
+        tag("true_kind_OVERRIPE").performClick() // "Sai" asks what the fruit really was
+        tag("feedback_reported").assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.feedback_reported_wrong_true, str(R.string.result_overripe))).assertExists()
         rule.onNode(hasContentDescription(str(R.string.back))).performClick()
         tag("btn_history").performClick(); tag("screen_history").assertIsDisplayed()
         assertEquals(2, rule.onAllNodesWithTag("history_item").fetchSemanticsNodes().size)
         rule.onNodeWithText(str(R.string.feedback_reported_correct)).assertExists()
-        rule.onNodeWithText(str(R.string.feedback_reported_wrong)).assertExists()
+        rule.onNodeWithText(str(R.string.feedback_reported_wrong_true, str(R.string.result_overripe))).assertExists()
         shot("13-lich-su")
         tag("btn_clear_history").performScrollTo().performClick(); shot("14-lich-su-hoi-xoa")
         tag("btn_clear_confirm").performClick()
@@ -213,9 +225,10 @@ class UiFlowTest {
     private fun assertTouchTargetsAndNoOverflow(where: String) {
         val density = inst.targetContext.resources.displayMetrics.density
         rule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { n ->
-            val w = n.boundsInRoot.width / density
-            val h = n.boundsInRoot.height / density
-            assertTrue("$where: click target ${w}x$h dp < 48 dp", w >= 47.5f && h >= 47.5f)
+            // layout size, not boundsInRoot: that one is clipped to the visible part of a scrolling parent
+            val w = n.size.width / density
+            val h = n.size.height / density
+            assertTrue("$where: click target ${w}x$h dp < 48 dp: tag=${n.config.getOrNull(SemanticsProperties.TestTag)} text=${n.config.getOrNull(SemanticsProperties.Text)} desc=${n.config.getOrNull(SemanticsProperties.ContentDescription)} bounds=${n.boundsInRoot}", w >= 47.5f && h >= 47.5f)
         }
         rule.onAllNodes(SemanticsMatcher("has text layout") { it.config.contains(SemanticsActions.GetTextLayoutResult) }).fetchSemanticsNodes().forEach { n ->
             // TextLayoutResult.hasVisualOverflow / didOverflowWidth report false alarms for these fonts on text that is

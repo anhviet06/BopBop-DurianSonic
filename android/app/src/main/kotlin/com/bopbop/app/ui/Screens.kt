@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -32,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,10 +45,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bopbop.app.R
-import com.bopbop.app.debug.DebugHomePanel
+import com.bopbop.app.debug.DebugResultActions
 import com.bopbop.app.domain.Availability
 import com.bopbop.app.domain.Confidence
-import com.bopbop.app.domain.DEFAULT_TARGET_TAPS
 import com.bopbop.app.domain.Feedback
 import com.bopbop.app.domain.HistoryEntry
 import com.bopbop.app.domain.ListenFailure
@@ -126,14 +128,14 @@ private fun InfoCard(title: String, body: String, modifier: Modifier = Modifier)
 
 // ---------------------------------------------------------------- Hướng dẫn gõ
 @Composable
-fun GuideScreen(onBack: () -> Unit) {
+fun GuideScreen(targetTaps: Int, onDone: () -> Unit) {
     ScreenColumn(Modifier.testTag("screen_guide")) {
-        TopBar(stringResource(R.string.guide_title), onBack)
+        TopBar(stringResource(R.string.guide_title), onDone)
         ChuTu(R.drawable.chu_tu_trang_chinh, Modifier.align(Alignment.CenterHorizontally), maxHeight = chuTuMaxHeight(170.dp))
         val steps = listOf(
             stringResource(R.string.guide_step1),
             stringResource(R.string.guide_step2),
-            stringResource(R.string.guide_step3, DEFAULT_TARGET_TAPS),
+            stringResource(R.string.guide_step3, targetTaps),
         )
         steps.forEachIndexed { i, text ->
             val label = stringResource(R.string.guide_step_number, i + 1)
@@ -149,13 +151,13 @@ fun GuideScreen(onBack: () -> Unit) {
                 Text(text, style = Type.Body, modifier = Modifier.weight(1f))
             }
         }
-        PrimaryButton(stringResource(R.string.guide_done), onBack, Modifier.testTag("btn_guide_done"))
+        PrimaryButton(stringResource(R.string.guide_done), onDone, Modifier.testTag("btn_guide_done"))
     }
 }
 
 // ---------------------------------------------------------------- Đang nghe
 @Composable
-fun ListeningScreen(heard: Int, target: Int, analyzing: Boolean, onCancel: () -> Unit) {
+fun ListeningScreen(heard: Int, target: Int, analyzing: Boolean, noisy: Boolean, info: String?, onCancel: () -> Unit) {
     ScreenColumn(Modifier.testTag("screen_listening")) {
         TopBar(stringResource(R.string.listening_title), onCancel)
         SpeechBubble(stringResource(R.string.listening_bubble))
@@ -182,6 +184,16 @@ fun ListeningScreen(heard: Int, target: Int, analyzing: Boolean, onCancel: () ->
                 }
             }
             Text(stringResource(R.string.listening_hint, target), style = Type.Small, textAlign = TextAlign.Center)
+            if (noisy) {
+                Text(
+                    stringResource(R.string.listening_noisy_warning),
+                    style = Type.BodyStrong.copy(color = Pal.Overripe), textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("noisy_warning").semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+        if (info != null && (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            Text(info, style = Type.Small, modifier = Modifier.testTag("recording_info")) // debug builds only: what was really recorded with
         }
         SecondaryButton(stringResource(R.string.cancel), onCancel, Modifier.fillMaxWidth().testTag("btn_cancel"))
     }
@@ -211,6 +223,21 @@ private fun ResultTag(text: String, bg: androidx.compose.ui.graphics.Color, fg: 
     ) { Text(text, style = Type.ResultLabel.copy(color = fg), textAlign = TextAlign.Center) }
 }
 
+@Composable
+private fun failureTexts(f: ListenFailure): Pair<String, String> {
+    val (t, b) = when (f) {
+        ListenFailure.NO_MODEL -> R.string.failure_no_model_title to R.string.failure_no_model_body
+        ListenFailure.TOO_NOISY -> R.string.failure_noisy_title to R.string.failure_noisy_body
+        ListenFailure.TIMEOUT -> R.string.failure_timeout_title to R.string.failure_timeout_body
+        ListenFailure.CLIPPED -> R.string.failure_clipped_title to R.string.failure_clipped_body
+        ListenFailure.MIC_BUSY -> R.string.failure_mic_busy_title to R.string.failure_mic_busy_body
+        ListenFailure.INTERRUPTED -> R.string.failure_interrupted_title to R.string.failure_interrupted_body
+        ListenFailure.BACKGROUNDED -> R.string.failure_backgrounded_title to R.string.failure_backgrounded_body
+        ListenFailure.ERROR -> R.string.failure_error_title to R.string.failure_error_body
+    }
+    return stringResource(t) to stringResource(b)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ResultScreen(
@@ -218,9 +245,10 @@ fun ResultScreen(
     uncertain: Boolean,
     failure: ListenFailure?,
     onBack: () -> Unit,
-    onFeedback: (Feedback) -> Unit,
+    onFeedback: (Feedback, RipenessKind?) -> Unit,
     onAgain: () -> Unit,
 ) {
+    var askTrueKind by remember { mutableStateOf(false) }
     ScreenColumn(Modifier.testTag("screen_result")) {
         TopBar(stringResource(R.string.result_title), onBack)
         when {
@@ -248,8 +276,9 @@ fun ResultScreen(
                     }
                     SpeechBubble(advice)
                 }
-                FeedbackBlock(entry.feedback, onFeedback)
+                FeedbackBlock(entry, onCorrect = { onFeedback(Feedback.CORRECT, null) }, onWrong = { askTrueKind = true })
                 PrimaryButton(stringResource(R.string.result_again_other), onAgain, Modifier.testTag("btn_again"))
+                Text(stringResource(R.string.estimate_note), style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             uncertain -> {
                 val advice = stringResource(R.string.advice_uncertain)
@@ -265,15 +294,10 @@ fun ResultScreen(
                     SpeechBubble(advice)
                 }
                 PrimaryButton(stringResource(R.string.result_again_retry), onAgain, Modifier.testTag("btn_again"))
+                Text(stringResource(R.string.estimate_note), style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
             failure != null -> {
-                val (title, body) = when (failure) {
-                    ListenFailure.NO_MODEL -> R.string.failure_no_model_title to R.string.failure_no_model_body
-                    ListenFailure.TOO_NOISY -> R.string.failure_noisy_title to R.string.failure_noisy_body
-                    ListenFailure.TIMEOUT -> R.string.failure_timeout_title to R.string.failure_timeout_body
-                }
-                val t = stringResource(title)
-                val b = stringResource(body)
+                val (t, b) = failureTexts(failure)
                 Column(
                     Modifier.semantics(mergeDescendants = true) { contentDescription = "$t. $b"; liveRegion = LiveRegionMode.Polite }.testTag("result_failure_${failure.name}"),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -285,33 +309,108 @@ fun ResultScreen(
                 if (failure != ListenFailure.NO_MODEL) {
                     PrimaryButton(stringResource(R.string.result_again_retry), onAgain, Modifier.testTag("btn_again"))
                 }
+                // no "ước lượng" footnote on error screens: there is no estimate to qualify
             }
         }
-        Text(stringResource(R.string.estimate_note), style = Type.Small, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        DebugResultActions()
+    }
+    if (askTrueKind && entry != null) {
+        TrueKindDialog(entry.kind, onPick = { k -> onFeedback(Feedback.WRONG, k); askTrueKind = false }, onDismiss = { askTrueKind = false })
     }
 }
 
 @Composable
-private fun FeedbackBlock(current: Feedback?, onFeedback: (Feedback) -> Unit) {
+private fun feedbackText(e: HistoryEntry): String = when (e.feedback) {
+    null -> stringResource(R.string.feedback_not_reported)
+    Feedback.CORRECT -> stringResource(R.string.feedback_reported_correct)
+    Feedback.WRONG -> if (e.trueKind != null) stringResource(R.string.feedback_reported_wrong_true, kindLabel(e.trueKind)) else stringResource(R.string.feedback_reported_wrong)
+}
+
+@Composable
+private fun FeedbackBlock(entry: HistoryEntry, onCorrect: () -> Unit, onWrong: () -> Unit) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.feedback_question), style = Type.BodyStrong, textAlign = TextAlign.Center)
-        if (current != null) {
-            Text(
-                stringResource(if (current == Feedback.CORRECT) R.string.feedback_reported_correct else R.string.feedback_reported_wrong),
-                style = Type.Button, modifier = Modifier.testTag("feedback_reported"),
-            )
+        if (entry.feedback != null) {
+            Text(feedbackText(entry), style = Type.Button, textAlign = TextAlign.Center, modifier = Modifier.testTag("feedback_reported"))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton(stringResource(R.string.feedback_correct), { onFeedback(Feedback.CORRECT) }, Modifier.weight(1f).testTag("btn_correct"))
-            SecondaryButton(stringResource(R.string.feedback_wrong), { onFeedback(Feedback.WRONG) }, Modifier.weight(1f).testTag("btn_wrong"))
+            SecondaryButton(stringResource(R.string.feedback_correct), onCorrect, Modifier.weight(1f).testTag("btn_correct"))
+            SecondaryButton(stringResource(R.string.feedback_wrong), onWrong, Modifier.weight(1f).testTag("btn_wrong"))
         }
+    }
+}
+
+/** "Sai" -> what was the fruit really? (the one the app guessed is not offered). */
+@Composable
+fun TrueKindDialog(predicted: RipenessKind, onPick: (RipenessKind) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feedback_true_title), style = Type.CardTitle) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RipenessKind.values().filter { it != predicted }.forEach { k ->
+                    SecondaryButton(kindLabel(k), { onPick(k) }, Modifier.fillMaxWidth().testTag("true_kind_${k.name}"))
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) { Text(stringResource(R.string.cancel), style = Type.Button) }
+        },
+        containerColor = Pal.Card,
+    )
+}
+
+// ---------------------------------------------------------------- Quyền micro
+@Composable
+fun RationaleDialog(onContinue: () -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onLater,
+        title = { Text(stringResource(R.string.permission_rationale_title), style = Type.CardTitle) },
+        text = { Text(stringResource(R.string.permission_rationale_body), style = Type.Body) },
+        confirmButton = {
+            TextButton(onClick = onContinue, modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("btn_rationale_continue")) {
+                Text(stringResource(R.string.permission_continue), style = Type.Button)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onLater, modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("btn_rationale_later")) {
+                Text(stringResource(R.string.permission_later), style = Type.Button)
+            }
+        },
+        containerColor = Pal.Card,
+        modifier = Modifier.testTag("dialog_rationale"),
+    )
+}
+
+@Composable
+fun PermissionScreen(kind: PermissionUi, onBack: () -> Unit, onAllow: () -> Unit, onOpenSettings: () -> Unit) {
+    ScreenColumn(Modifier.testTag("screen_permission")) {
+        TopBar(stringResource(R.string.permission_title), onBack)
+        val body = stringResource(if (kind == PermissionUi.PERMANENT) R.string.permission_permanent_body else R.string.permission_denied_body)
+        val title = stringResource(R.string.permission_denied_title)
+        Column(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "$title. $body"; liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ChuTu(R.drawable.chu_tu_chua_chac, Modifier.align(Alignment.CenterHorizontally))
+            ResultTag(title, Pal.Uncertain, Pal.Ink)
+            SpeechBubble(body)
+        }
+        if (kind == PermissionUi.PERMANENT) {
+            PrimaryButton(stringResource(R.string.permission_open_settings), onOpenSettings, Modifier.testTag("btn_open_settings"))
+        } else {
+            PrimaryButton(stringResource(R.string.permission_allow), onAllow, Modifier.testTag("btn_allow_mic"))
+        }
+        SecondaryButton(stringResource(R.string.permission_later), onBack, Modifier.fillMaxWidth().testTag("btn_permission_later"))
     }
 }
 
 // ---------------------------------------------------------------- Lịch sử
 @Composable
 private fun formatTime(millis: Long): String {
-    val hm = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+    val locale = LocalConfiguration.current.locales[0]
+    val hm = SimpleDateFormat("HH:mm", locale).format(Date(millis))
     val now = Calendar.getInstance()
     val then = Calendar.getInstance().apply { timeInMillis = millis }
     fun sameDay(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
@@ -319,13 +418,21 @@ private fun formatTime(millis: Long): String {
     return when {
         sameDay(now, then) -> stringResource(R.string.history_today, hm)
         sameDay(yesterday, then) -> stringResource(R.string.history_yesterday, hm)
-        else -> SimpleDateFormat("dd/MM, HH:mm", Locale.getDefault()).format(Date(millis))
+        else -> SimpleDateFormat("dd/MM, HH:mm", locale).format(Date(millis))
     }
 }
 
 @Composable
-fun HistoryScreen(history: List<HistoryEntry>, onBack: () -> Unit, onFeedback: (Long, Feedback) -> Unit, onClear: () -> Unit) {
+fun HistoryScreen(
+    history: List<HistoryEntry>,
+    onBack: () -> Unit,
+    onFeedback: (Long, Feedback, RipenessKind?) -> Unit,
+    onDelete: (Long) -> Unit,
+    onClear: () -> Unit,
+) {
     var editing by remember { mutableStateOf<Long?>(null) }
+    var askTrueKindFor by remember { mutableStateOf<Long?>(null) }
+    var confirmDelete by remember { mutableStateOf<Long?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     ScreenColumn(Modifier.testTag("screen_history")) {
         TopBar(stringResource(R.string.history_title), onBack)
@@ -338,13 +445,7 @@ fun HistoryScreen(history: List<HistoryEntry>, onBack: () -> Unit, onFeedback: (
             val label = kindLabel(e.kind)
             val time = formatTime(e.timeMillis)
             val conf = stringResource(R.string.history_confidence, confidenceLabel(e.confidence))
-            val fb = stringResource(
-                when (e.feedback) {
-                    null -> R.string.feedback_not_reported
-                    Feedback.CORRECT -> R.string.feedback_reported_correct
-                    Feedback.WRONG -> R.string.feedback_reported_wrong
-                },
-            )
+            val fb = feedbackText(e)
             val desc = stringResource(R.string.history_item_desc, label, time, conf, fb)
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Pal.Card)
@@ -370,24 +471,42 @@ fun HistoryScreen(history: List<HistoryEntry>, onBack: () -> Unit, onFeedback: (
             SecondaryButton(stringResource(R.string.history_clear_all), { confirmClear = true }, Modifier.fillMaxWidth().testTag("btn_clear_history"))
         }
     }
-    editing?.let { id ->
+    val current = history.firstOrNull { it.id == editing }
+    if (current != null) {
         AlertDialog(
             onDismissRequest = { editing = null },
             title = { Text(stringResource(R.string.feedback_question), style = Type.CardTitle) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(feedbackText(current), style = Type.BodyStrong)
+                    SecondaryButton(stringResource(R.string.feedback_correct), { onFeedback(current.id, Feedback.CORRECT, null); editing = null }, Modifier.fillMaxWidth().testTag("dlg_correct"))
+                    SecondaryButton(stringResource(R.string.feedback_wrong), { askTrueKindFor = current.id; editing = null }, Modifier.fillMaxWidth().testTag("dlg_wrong"))
+                    SecondaryButton(stringResource(R.string.history_delete_one), { confirmDelete = current.id; editing = null }, Modifier.fillMaxWidth().testTag("dlg_delete"))
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { editing = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) { Text(stringResource(R.string.close), style = Type.Button) }
+            },
+            containerColor = Pal.Card,
+        )
+    }
+    askTrueKindFor?.let { id ->
+        val e = history.firstOrNull { it.id == id }
+        if (e != null) TrueKindDialog(e.kind, onPick = { k -> onFeedback(id, Feedback.WRONG, k); askTrueKindFor = null }, onDismiss = { askTrueKindFor = null })
+    }
+    confirmDelete?.let { id ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.history_delete_one_confirm_title), style = Type.CardTitle) },
+            text = { Text(stringResource(R.string.history_delete_one_confirm_body), style = Type.Body) },
             confirmButton = {
-                TextButton(onClick = { onFeedback(id, Feedback.CORRECT); editing = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                    Text(stringResource(R.string.feedback_correct), style = Type.Button)
+                TextButton(onClick = { onDelete(id); confirmDelete = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("btn_delete_confirm")) {
+                    Text(stringResource(R.string.delete), style = Type.Button)
                 }
             },
             dismissButton = {
-                Row {
-                    TextButton(onClick = { onFeedback(id, Feedback.WRONG); editing = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                        Text(stringResource(R.string.feedback_wrong), style = Type.Button)
-                    }
-                    TextButton(onClick = { editing = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                        Text(stringResource(R.string.close), style = Type.Button)
-                    }
-                }
+                TextButton(onClick = { confirmDelete = null }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) { Text(stringResource(R.string.cancel), style = Type.Button) }
             },
             containerColor = Pal.Card,
         )
@@ -403,9 +522,7 @@ fun HistoryScreen(history: List<HistoryEntry>, onBack: () -> Unit, onFeedback: (
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                    Text(stringResource(R.string.cancel), style = Type.Button)
-                }
+                TextButton(onClick = { confirmClear = false }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) { Text(stringResource(R.string.cancel), style = Type.Button) }
             },
             containerColor = Pal.Card,
         )
@@ -414,16 +531,32 @@ fun HistoryScreen(history: List<HistoryEntry>, onBack: () -> Unit, onFeedback: (
 
 // ---------------------------------------------------------------- Cài đặt
 @Composable
-fun SettingsScreen(versionName: String, onBack: () -> Unit) {
+fun SettingsScreen(versionName: String, language: String?, effectiveLanguage: String, onLanguage: (String) -> Unit, onBack: () -> Unit) {
     ScreenColumn(Modifier.testTag("screen_settings")) {
         TopBar(stringResource(R.string.settings_title), onBack)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Pal.Card).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.settings_language), style = Type.CardTitle)
-            Text(stringResource(R.string.settings_language_vi), style = Type.Body)
-            Text(stringResource(R.string.settings_language_note), style = Type.Small)
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("vi" to R.string.settings_language_vi, "en" to R.string.settings_language_en).forEach { (code, label) ->
+                    val on = effectiveLanguage == code
+                    Box(
+                        Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (on) Pal.Durian else Pal.Card)
+                            .border(BorderStroke(2.5.dp, Pal.Earth), RoundedCornerShape(16.dp))
+                            .selectable(selected = on, role = androidx.compose.ui.semantics.Role.RadioButton) { onLanguage(code) }
+                            .padding(horizontal = 18.dp, vertical = 10.dp)
+                            .testTag("lang_$code"),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(label), style = Type.Button) }
+                }
+            }
+            Text(stringResource(if (language == null) R.string.settings_language_note_system else R.string.settings_language_note_chosen), style = Type.Small)
         }
         InfoCard(stringResource(R.string.settings_limits_title), stringResource(R.string.settings_limits_body))
         Text(stringResource(R.string.settings_version, versionName), style = Type.Small)
