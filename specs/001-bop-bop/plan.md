@@ -21,3 +21,12 @@ Target Rust `aarch64-linux-android`, `x86_64-linux-android`; `cargo-ndk`; đặt
 
 ## Rủi ro chính
 Burn `flex` trên Android (tốc độ, biên dịch); thống kê chuẩn hóa không đi cùng trọng số; hành vi bộ phát hiện cú gõ khi ồn/im lặng; máy ảo 2 GB RAM; arm64 không chạy thử được trước Phase 6.
+
+## Cách build trên máy này (không đổi PATH hệ thống)
+Toolchain Rust là `stable-x86_64-pc-windows-gnu` và cần MinGW-w64 (winlibs gcc 16.2.0, giải nén ở `D:\Tools\mingw-extract`). Chỉ thêm vào PATH của phiên làm việc:
+```
+export PATH="/d/Tools/mingw-extract/mingw64/bin:$PATH"   # Git Bash
+cargo build --offline ; cargo test --offline --lib --bins --tests
+cargo test --offline -p durian-sonic-core
+```
+Không dùng `cargo test` mặc định (doctest): 3 doctest cũ lỗi do dấu `\` trên Windows (không liên quan). Dùng `$env:Path = "D:\Tools\mingw-extract\mingw64\bin;" + $env:Path` trong PowerShell.

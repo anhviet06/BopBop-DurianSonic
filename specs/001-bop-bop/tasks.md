@@ -12,3 +12,8 @@ Mỗi phase dừng chờ `DUYỆT PHASE <số>`.
 - [ ] Phase 6: máy thật T6.1–T6.6
 - [ ] Phase 7: T7.1–T7.4 kiểm thử, APK
 - [ ] Phase 8: KHÓA (giá, gửi dữ liệu)
+
+## Ghi chú quyết định (sau Phase 1a)
+- [ ] **Lọc nhiễu nền trong `Strict`** (lõi): hiện nhiễu trắng cho 6 "cú gõ hợp lệ". Sẽ thêm cổng ở `Strict`, **chờ WAV thật để chọn ngưỡng**. Chưa làm.
+- [ ] Cho crate gốc dùng lại `durian-sonic-core`: làm sau khi có chuẩn WAV thật.
+- Chưa dùng con số Macro-F1 99,1% ở bất cứ đâu. 528 so với 530 bản ghi test: **chờ máy train**.
